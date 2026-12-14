@@ -32,6 +32,15 @@
         dockercomposeservice_name: "{{ item.name }}"
       loop:
         "{{ services }}"
+    # Tailnet-only services: no nginx site or certificate, so they stay out
+    # of the `services` list. Each binds to the Tailscale address itself.
+    - name: Add tailnet-only docker compose services
+      ansible.builtin.include_role:
+        name: dockercomposeservice
+      vars:
+        dockercomposeservice_name: "{{ item }}"
+      loop:
+        - dogcam
     - name: Add nginx configurations
       become: true
       become_user: root
