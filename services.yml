@@ -24,6 +24,8 @@
         internalport: 8288
       - name: immich
         internalport: 8289
+      - name: dogcam
+        internalport: 8290
   tasks:
     - name: Add docker compose services
       ansible.builtin.include_role:

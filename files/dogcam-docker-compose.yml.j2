@@ -1,0 +1,46 @@
+# dogcam: spots my dog on the daycare webcams and keeps clips.
+# https://github.com/samc1213/dogcam - every setting is documented in its
+# config.example.yaml; override any of them here as DOGCAM__<PATH>.
+#
+# Served at https://dogcam.samacohen.com behind dogcam's own password login.
+# The hash comes from the vault as `dogcam_password_hash`; with
+# AUTH__REQUIRED the UI refuses to start without it.
+#
+# The cam source (camera host, viewer auth, cam list) identifies the daycare,
+# so it lives in the vault as `dogcam_source`.
+x-dogcam: &dogcam
+  image: ghcr.io/samc1213/dogcam:latest
+  restart: unless-stopped
+  volumes:
+    - /blkstg/dogcam:/data
+  environment:
+    DOGCAM__SOURCE: '{{ dogcam_source | to_json }}'
+    DOGCAM__SCHEDULE__TIMEZONE: America/Denver
+    DOGCAM__SCHEDULE__DAYS: "[mon, tue, wed, thu, fri]"
+    DOGCAM__SCHEDULE__START: "07:00"
+    DOGCAM__SCHEDULE__END: "19:00"
+    # Storage caps (GB) on /blkstg, which is at the OCI free-tier limit.
+    # Labelled crops (the training set) and pinned clips are never pruned.
+    DOGCAM__STORAGE__CLIPS__MAX_GB: "15"
+    DOGCAM__STORAGE__CLIPS__MAX_DAYS: "14"
+    DOGCAM__STORAGE__UNLABELED_CROPS__MAX_GB: "4"
+    DOGCAM__STORAGE__FRAMES__MAX_GB: "2"
+    DOGCAM__STORAGE__TOTAL_MAX_GB: "22"
+    DOGCAM__RECORD__ENCODE__CODEC: h264
+    DOGCAM__WEB__AUTH__PASSWORD_HASH: '{{ dogcam_password_hash }}'
+    DOGCAM__WEB__AUTH__REQUIRED: "true"
+
+services:
+  worker:
+    <<: *dogcam
+    command: ["python", "-m", "dogcam", "worker"]
+    # Leave headroom for the other services on this box.
+    cpus: 2
+    mem_limit: 4g
+  web:
+    <<: *dogcam
+    command: ["python", "-m", "dogcam", "web"]
+    mem_limit: 1g
+    ports:
+      # Loopback only: reachable through nginx, not on the port directly.
+      - "127.0.0.1:8290:8000"
