@@ -1,6 +1,7 @@
 - name: Setup services
   hosts: "{{ target if target is defined else 'production' }}"
   vars:
+    # Ports 8290-8291 are taken by mailcow (mail.yml).
     services:
       - name: bitwarden
         internalport: 8280
@@ -25,7 +26,7 @@
       - name: immich
         internalport: 8289
       - name: dogcam
-        internalport: 8290
+        internalport: 8292
   tasks:
     - name: Add docker compose services
       ansible.builtin.include_role:
