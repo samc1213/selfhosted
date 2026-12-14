@@ -2,8 +2,9 @@
 # https://github.com/samc1213/dogcam - every setting is documented in its
 # config.example.yaml; override any of them here as DOGCAM__<PATH>.
 #
-# Tailnet only: the web UI binds to this host's Tailscale address, and there
-# is no nginx site or certificate for it.
+# Served at https://dogcam.samacohen.com behind dogcam's own password login.
+# The hash comes from the vault as `dogcam_password_hash`; with
+# AUTH__REQUIRED the UI refuses to start without it.
 #
 # The cam source (camera host, viewer auth, cam list) identifies the daycare,
 # so it lives in the vault as `dogcam_source`.
@@ -26,6 +27,8 @@ x-dogcam: &dogcam
     DOGCAM__STORAGE__FRAMES__MAX_GB: "2"
     DOGCAM__STORAGE__TOTAL_MAX_GB: "22"
     DOGCAM__RECORD__ENCODE__CODEC: h264
+    DOGCAM__WEB__AUTH__PASSWORD_HASH: '{{ dogcam_password_hash }}'
+    DOGCAM__WEB__AUTH__REQUIRED: "true"
 
 services:
   worker:
@@ -39,4 +42,5 @@ services:
     command: ["python", "-m", "dogcam", "web"]
     mem_limit: 1g
     ports:
-      - "{{ ansible_facts['tailscale0']['ipv4']['address'] }}:8290:8000"
+      # Loopback only: reachable through nginx, not on the port directly.
+      - "127.0.0.1:8290:8000"
